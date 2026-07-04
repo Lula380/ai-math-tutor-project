@@ -1,0 +1,1356 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🗡️ 期末数学极速冲刺 — 闯关挑战</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        green: { 400: '#66BB6A', 500: '#4CAF50', 600: '#43A047' },
+        orange: { 400: '#FFA726', 500: '#FF9800', 600: '#FB8C00' },
+        cream: '#FFF8F0',
+        warm: '#FFF3E0',
+      }
+    }
+  }
+}
+</script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap');
+
+* { font-family: 'Noto Sans SC', sans-serif; }
+
+body { background: linear-gradient(135deg, #FFF8F0 0%, #FFF3E0 50%, #E8F5E9 100%); min-height: 100vh; }
+
+/* ── 关卡脉冲呼吸 ── */
+@keyframes pulse-current {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255,152,0,0.5); }
+  50% { box-shadow: 0 0 0 12px rgba(255,152,0,0); }
+}
+.level-current { animation: pulse-current 2s ease-in-out infinite; }
+
+/* ── Confetti 撒花 ── */
+@keyframes confetti-piece {
+  0% { transform: translate(0, 0) scale(1); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; }
+}
+.confetti { position: fixed; pointer-events: none; z-index: 9999; }
+.confetti-piece {
+  position: absolute; width: 10px; height: 10px; border-radius: 2px;
+  animation: confetti-piece 1.5s cubic-bezier(0.25,0.46,0.45,0.94) forwards;
+}
+
+/* ── 成功闪光 ── */
+@keyframes flash-success {
+  0% { opacity: 0; transform: scale(0.5); }
+  50% { opacity: 1; transform: scale(1.1); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.flash-success { animation: flash-success 0.5s ease-out; }
+
+/* ── 解析卡片滑入 ── */
+@keyframes slide-up {
+  0% { opacity: 0; transform: translateY(20px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+.slide-up { animation: slide-up 0.4s ease-out; }
+
+/* ── 通关总撒花 ── */
+@keyframes final-confetti-piece {
+  0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+}
+.final-confetti-piece {
+  position: absolute; width: 14px; height: 14px; border-radius: 3px;
+  animation: final-confetti-piece 3s ease-in forwards;
+}
+
+/* ── 进度条 ── */
+.progress-bar { transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1); }
+
+/* 滚动条美化 */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #C8E6C9; border-radius: 3px; }
+
+/* 移动端适配 */
+@media (max-width: 768px) {
+  .main-layout { flex-direction: column !important; }
+  .sidebar { width: 100% !important; max-height: 200px; overflow-y: auto; }
+  .challenge { width: 100% !important; }
+}
+</style>
+</head>
+<body class="min-h-screen">
+
+<!-- ═══════════════ 顶部导航 ═══════════════ -->
+<header class="bg-white/80 backdrop-blur shadow-sm sticky top-0 z-50">
+  <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+    <h1 class="text-xl md:text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-orange-500 to-green-500">
+      ⚔️ 期末数学·极速冲刺
+    </h1>
+    <div class="flex items-center gap-2">
+      <!-- 模式切换 Tab -->
+      <div class="flex bg-gray-100 rounded-xl p-1">
+        <button id="btnChallenge" onclick="switchMode('challenge')"
+          class="px-3 py-1.5 rounded-lg text-sm font-bold transition-all">
+          🗡️ 闯关挑战
+        </button>
+        <button id="btnWrongBook" onclick="switchMode('wrongbook')"
+          class="px-3 py-1.5 rounded-lg text-sm font-bold transition-all flex items-center gap-1">
+          📋 错题库 <span id="wrongCountBadge" class="hidden bg-orange-500 text-white text-xs rounded-full px-1.5 py-0.5"></span>
+        </button>
+      </div>
+      <!-- 静音按钮 -->
+      <button id="btnMute" onclick="toggleMute()"
+        class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-lg transition-all"
+        title="音效开关">🔊</button>
+    </div>
+  </div>
+  <!-- 进度条 -->
+  <div class="h-1.5 bg-gray-100">
+    <div id="progressBar" class="progress-bar h-full bg-gradient-to-r from-orange-500 to-green-500" style="width: 0%"></div>
+  </div>
+</header>
+
+<!-- ═══════════════ 主体 ═══════════════ -->
+<main class="max-w-5xl mx-auto p-4 md:p-6 main-layout flex gap-4 md:gap-6">
+
+  <!-- ── 左侧：关卡列表 ── -->
+  <aside id="sidebar" class="sidebar w-full md:w-56 flex-shrink-0">
+    <div class="bg-white/80 backdrop-blur rounded-2xl p-4 shadow-sm">
+      <h2 class="text-sm font-bold text-gray-500 mb-3">🏰 关卡地图</h2>
+      <nav id="levelNav" class="flex md:flex-col gap-2 overflow-x-auto md:overflow-visible pb-2 md:pb-0">
+        <!-- JS 动态渲染 -->
+      </nav>
+      <div id="sidebarStats" class="mt-4 pt-3 border-t border-gray-100 text-xs text-gray-400">
+        ⭐ <span id="starsEarned">0</span> / <span id="totalLevels">0</span> 关已破
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── 右侧：挑战区 / 错题库 ── -->
+  <section class="challenge flex-1 min-h-[500px]">
+
+    <!-- ======== 闯关模式 ======== -->
+    <div id="challengeMode">
+      <div class="bg-white/80 backdrop-blur rounded-2xl p-6 md:p-8 shadow-sm relative overflow-hidden">
+
+        <!-- 关卡标题 -->
+        <div class="flex items-center gap-3 mb-6">
+          <span id="currentIcon" class="text-3xl">📐</span>
+          <div>
+            <div class="text-xs font-bold text-orange-500 uppercase tracking-wider">第 <span id="currentGlobalIndex">1</span> 关</div>
+            <h3 id="currentTopic" class="text-lg font-bold text-gray-800">代数：整式的乘法与面积</h3>
+          </div>
+        </div>
+
+        <!-- 题目卡片 -->
+        <div id="questionCard" class="bg-gradient-to-br from-blue-50 to-purple-50 rounded-xl p-5 mb-6 border border-blue-100">
+          <div class="flex items-start gap-2 mb-3">
+            <span class="text-xl">🤔</span>
+            <p id="questionText" class="text-gray-700 font-medium leading-relaxed"></p>
+          </div>
+          <div id="questionDiagram" class="hidden mb-3 flex justify-center"></div>
+          <div id="questionHint" class="text-xs text-gray-400 mt-2 hidden"></div>
+        </div>
+
+        <!-- 输入区 -->
+        <div id="inputArea" class="mb-4">
+          <label class="block text-sm font-bold text-gray-600 mb-2">✏️ 写下你的答案：</label>
+          <div class="flex gap-2">
+            <input id="answerInput" type="text" placeholder="在这里输入答案..."
+              class="flex-1 px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-orange-400 focus:outline-none text-lg transition-all"
+              onkeydown="if(event.key==='Enter')checkAnswer()">
+            <button id="btnSubmit" onclick="checkAnswer()"
+              class="px-6 py-3 bg-gradient-to-r from-orange-400 to-orange-500 text-white font-bold rounded-xl hover:shadow-lg hover:scale-105 transition-all active:scale-95">
+              ⚔️ 提交验证
+            </button>
+          </div>
+        </div>
+
+        <!-- 成功弹层 -->
+        <div id="successOverlay" class="hidden absolute inset-0 bg-white/95 backdrop-blur rounded-2xl flex flex-col items-center justify-center z-10">
+          <div id="successContent" class="text-center flash-success">
+            <div class="text-6xl mb-4">🎉</div>
+            <p id="successMessage" class="text-xl font-black text-green-500 mb-2"></p>
+            <p class="text-sm text-gray-400">自动进入下一关...</p>
+          </div>
+        </div>
+
+        <!-- 解析卡片（答错时显示） -->
+        <div id="explanationCard" class="hidden slide-up bg-gradient-to-br from-amber-50 to-yellow-50 rounded-xl p-5 border border-amber-200 mb-4">
+          <div class="flex items-start gap-2 mb-3">
+            <span class="text-xl">💡</span>
+            <div>
+              <p class="font-bold text-amber-700 mb-1">差一点就抓到诀窍了！来看看通关秘籍：</p>
+              <p id="explanationText" class="text-gray-700 leading-relaxed"></p>
+            </div>
+          </div>
+          <div class="mt-4 flex gap-2">
+            <button id="btnRetry" onclick="retryWithVariant()"
+              class="px-5 py-2.5 bg-gradient-to-r from-amber-400 to-orange-400 text-white font-bold rounded-xl hover:shadow-lg transition-all active:scale-95">
+              🔄 再战一次（换道变式题）
+            </button>
+          </div>
+        </div>
+
+        <!-- 提示文字 -->
+        <p id="statusText" class="text-center text-sm text-gray-400 mt-2"></p>
+      </div>
+    </div>
+
+    <!-- ======== 错题库模式 ======== -->
+    <div id="wrongbookMode" class="hidden">
+      <div class="bg-white/80 backdrop-blur rounded-2xl p-6 md:p-8 shadow-sm">
+        <!-- 统计 -->
+        <div class="flex items-center justify-between mb-6">
+          <h2 class="text-lg font-black text-gray-800">📋 我的错题库</h2>
+          <div class="flex gap-3 text-sm">
+            <span class="bg-orange-100 text-orange-700 px-3 py-1 rounded-full font-bold">错题 <span id="wbPending">0</span></span>
+            <span class="bg-green-100 text-green-700 px-3 py-1 rounded-full font-bold">已攻克 <span id="wbMastered">0</span></span>
+          </div>
+        </div>
+
+        <!-- 集中重练按钮 -->
+        <div id="wbBatchArea" class="mb-4 hidden">
+          <button onclick="startBatchRetry()"
+            class="w-full py-3 bg-gradient-to-r from-orange-400 to-red-400 text-white font-bold rounded-xl hover:shadow-lg transition-all active:scale-95 text-lg">
+            🔁 集中重练全部错题（<span id="wbBatchCount">0</span> 题待攻克）
+          </button>
+        </div>
+
+        <!-- 错题列表 -->
+        <div id="wbList" class="space-y-4">
+          <!-- JS 动态渲染 -->
+        </div>
+
+        <!-- 空态 -->
+        <div id="wbEmpty" class="hidden text-center py-12">
+          <div class="text-6xl mb-4">🌟</div>
+          <p class="text-lg font-bold text-gray-500">目前没有错题，继续保持！</p>
+          <p class="text-sm text-gray-400 mt-1">你的错题会自动收集到这里，考前可以集中复习。</p>
+        </div>
+      </div>
+    </div>
+
+  </section>
+</main>
+
+<!-- ═══════════════ 通关弹窗 ═══════════════ -->
+<div id="finalVictory" class="hidden fixed inset-0 bg-black/50 backdrop-blur z-[100] flex items-center justify-center">
+  <div class="bg-white rounded-3xl p-8 md:p-12 text-center max-w-md mx-4 shadow-2xl">
+    <div class="text-7xl mb-4">🏆</div>
+    <h2 class="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-orange-500 to-green-500 mb-2">
+      恭喜通关！
+    </h2>
+    <p class="text-gray-600 mb-6">你已经攻克了全部<strong id="finalTotal"></strong>道核心关卡！<br>期末数学，你准备好了！💪</p>
+    <div class="flex gap-3 justify-center">
+      <button onclick="resetProgress()" class="px-5 py-2.5 bg-gray-100 text-gray-600 font-bold rounded-xl hover:bg-gray-200 transition-all">
+        🔄 重新挑战
+      </button>
+      <button onclick="closeVictory()" class="px-5 py-2.5 bg-gradient-to-r from-orange-400 to-orange-500 text-white font-bold rounded-xl hover:shadow-lg transition-all">
+        📋 去看看错题库
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ Confetti 容器 ═══════════════ -->
+<div id="confettiContainer" class="confetti"></div>
+
+<!-- ═══════════════ 脚本 ═══════════════ -->
+<script>
+// ──────────────────────────────────────
+// 1. 题库数据（4核心考点 × 阶梯题 = 14关）
+// ──────────────────────────────────────
+const mathData = [
+  // ═══════════ 整式的乘除（4关·情境化设计） ═══════════
+  {
+    topic: "整式的乘除：从菜地到超市",
+    icon: "📐",
+    questions: [
+      {
+        motherQuestion: "【母题·生活情境】学校劳动实践基地有一块长方形菜地，长是 (2x+3) 米，宽是 (x+1) 米。求这块菜地的占地面积展开式。（提示：用长方形面积公式，逐项相乘后合并同类项）",
+        answer: "2x^2+5x+3",
+        acceptAnswers: ["2x^2+5x+3", "2x²+5x+3", "3+5x+2x^2", "3+5x+2x²"],
+        feynmanExplanation: "把长方形菜地想象成一个大拼图！长 (2x+3) 是两户人，宽 (x+1) 是另一户人。土地面积 = 长×宽。先把宽的 x 送进长里：x·2x=2x²，x·3=3x。再把宽的 1 送进去：1·2x=2x，1·3=3。四块小地合起来：2x²+3x+2x+3 = 2x²+5x+3。这就叫「雨露均沾，每家都送到」！",
+        variantQuestion: "【变式】如果菜地的长改为 (3x-1) 米，宽仍为 (x+1) 米，面积展开式是多少？（注意符号：-1×x = -x）",
+        variantAnswer: "3x^2+2x-1",
+        variantAccept: ["3x^2+2x-1", "3x²+2x-1", "-1+2x+3x^2", "-1+2x+3x²"]
+      },
+      {
+        motherQuestion: "【母题·超市巧算】超市大米每袋101元，现在促销每袋减1元。小明用平方差公式快速算出买99袋的总价：101×99=(100+1)(100-1)=100²-1²=9999元。请你用同样的方法计算 103 × 97 = ？（提示：103=100+3，97=100-3）",
+        answer: "9991",
+        acceptAnswers: ["9991"],
+        feynmanExplanation: "平方差公式 (a+b)(a-b)=a²-b² 就是数字世界的「捷径神器」！103×97，找到它们的平均数100。103=100+3，97=100-3。套公式：(100+3)(100-3)=100²-3²=10000-9=9991。不用列竖式，两秒出答案！北师大期末最爱考这种「伪装成两位数乘法」的平方差题。",
+        variantQuestion: "【变式·换数字】利用平方差公式计算 52 × 48 = ？（提示：52=50+2，48=50-2，找平均数50）",
+        variantAnswer: "2496",
+        variantAccept: ["2496"]
+      },
+      {
+        motherQuestion: "【母题·客厅扩建】小明家客厅是边长为 a 米的正方形。装修时把边长增加了 3 米，变成边长为 (a+3) 米的正方形。新客厅的面积比原来多了多少平方米？（用含 a 的式子表示，提示：新面积−旧面积）",
+        answer: "6a+9",
+        acceptAnswers: ["6a+9", "6a+9。", "9+6a"],
+        feynmanExplanation: "客厅面积从 a² 变成 (a+3)²。用完全平方公式展开：(a+3)² = a²+6a+9。多出来的面积 = (a²+6a+9) − a² = 6a+9。这个多出来的 6a+9 正好是「两个窄长方形 (3×a×2) + 角落的小正方形 (3×3)」。画个图就一目了然了！",
+        variantQuestion: "【变式·缩减】如果正方形边长减少了 2 米，变成 (a-2) 米。面积减少了多少平方米？（提示：(a-2)² = a² - 4a + 4）",
+        variantAnswer: "4a-4",
+        variantAccept: ["4a-4", "4a-4。", "-4+4a"]
+      },
+      {
+        motherQuestion: "【母题·探索规律】计算下列各式，你发现了什么规律？\n① (x+1)(x-1) = x²-1\n② (x+2)(x-2) = x²-4\n③ (x+3)(x-3) = x²-9\n请用一句话总结规律，并直接写出 (x+10)(x-10) 的结果。",
+        answer: "x^2-100",
+        acceptAnswers: ["x^2-100", "x²-100", "x的平方减100", "x平方-100"],
+        feynmanExplanation: "北师大「探索规律」题三步走：一看算式，二找规律，三套结论。规律是：两数和×两数差 = 前数平方−后数平方。第①题 x 和 1→x²-1²；第②题 x 和 2→x²-2²；第③题 x 和 3→x²-3²。所以 (x+10)(x-10) = x²-10² = x²-100。这就叫平方差公式！期末常考这种让你自己「发现公式」的题。",
+        variantQuestion: "【变式·幂的运算】计算 (-2x²)³ 的结果。（提示：积的乘方 (ab)ⁿ=aⁿbⁿ，幂的乘方 (aᵐ)ⁿ=aᵐⁿ。先分别算 (−2)³ 和 (x²)³）",
+        variantAnswer: "-8x^6",
+        variantAccept: ["-8x^6", "−8x^6", "-8x⁶"]
+      }
+    ]
+  },
+  {
+    topic: "三角形全等：从碎玻璃到测池塘",
+    icon: "📏",
+    questions: [
+      {
+        motherQuestion: "【母题·生活应用】如图所示，小明不小心把一块三角形玻璃打碎成了两块。他发现第①块保留了一个完整的角和夹着这个角的两条边。要去玻璃店配一块完全一样的玻璃，根据哪种全等判定方法，只带第①块就够了？（填：SSS / SAS / ASA / AAS）",
+        answer: "SAS",
+        acceptAnswers: ["SAS", "sas", "边角边"],
+        diagram: `<svg viewBox="0 0 280 160" class="w-full max-w-xs"><polygon points="60,130 140,30 200,130" fill="#E3F2FD" stroke="#1976D2" stroke-width="2.5"/><line x1="100" y1="85" x2="180" y2="85" stroke="#4CAF50" stroke-width="2" stroke-dasharray="6,4"/><line x1="140" y1="30" x2="140" y2="85" stroke="#FF5722" stroke-width="3"/><circle cx="140" cy="130" r="3" fill="#FF5722"/><text x="100" y="78" fill="#4CAF50" font-size="11" font-weight="bold">完整的一条边</text><text x="142" y="55" fill="#FF5722" font-size="11" font-weight="bold">完整的一个角</text><text x="142" y="68" fill="#FF5722" font-size="11" font-weight="bold">(两条边的夹角!)</text><text x="35" y="145" fill="#555" font-size="10">→ 一个角+夹它的两条边=SAS</text><text x="35" y="157" fill="#555" font-size="10">→ 玻璃师傅可直接复原</text></svg>`,
+        feynmanExplanation: "这道题考的是 SAS（边-角-边）。碎玻璃第①块保留了一个完整的角和夹着这个角的两条边——这就是 SAS 三要素！玻璃师傅拿着这块碎片，知道两条边的长度和它们之间的角度，就能精准切割出一模一样的玻璃。期末常把 SAS 藏在「夹着角的两条边」这个描述里，要能识别出来！",
+        variantQuestion: "【变式】如果碎玻璃保留的是「两个完整的角和它们之间的那条边」，对应的是哪种判定方法？",
+        variantAnswer: "ASA",
+        variantAccept: ["ASA", "asa", "角边角"]
+      },
+      {
+        motherQuestion: "【母题·陷阱辨析】如图所示，在 △ABC 和 △DEF 中，已知 AB=DE=5cm，BC=EF=4cm，∠A=∠D=30°。小明说「两边和一个角对应相等，所以全等」。他的说法对吗？为什么？（回答：对 或 不对）",
+        answer: "不对",
+        acceptAnswers: ["不对", "错", "不正确", "错误", "否"],
+        diagram: `<svg viewBox="0 0 300 150" class="w-full max-w-xs"><polygon points="50,130 80,30 180,130" fill="none" stroke="#1976D2" stroke-width="2.5"/><polygon points="120,130 150,30 250,130" fill="none" stroke="#E91E63" stroke-width="2.5" stroke-dasharray="6,3"/><text x="30" y="145" fill="#1976D2" font-size="12" font-weight="bold">A</text><text x="70" y="25" fill="#1976D2" font-size="12" font-weight="bold">B</text><text x="175" y="145" fill="#1976D2" font-size="12" font-weight="bold">C</text><text x="110" y="145" fill="#E91E63" font-size="12" font-weight="bold">D</text><text x="140" y="25" fill="#E91E63" font-size="12" font-weight="bold">E</text><text x="250" y="145" fill="#E91E63" font-size="12" font-weight="bold">F</text><text x="5" y="105" fill="#555" font-size="11">AB=DE=5cm</text><text x="95" y="65" fill="#555" font-size="11">BC=EF=4cm</text><text x="145" y="100" fill="#E91E63" font-size="11">∠A=∠D=30°</text><text x="100" y="50" fill="#FF5722" font-size="12" font-weight="bold">⚠ ∠A是BC的对角!</text><text x="100" y="40" fill="#FF5722" font-size="11">非夹角→SSA→不一定全等!</text></svg>`,
+        feynmanExplanation: "两边和一个角相等 ≠ 一定全等！关键看这个角是不是「夹角」。这里有 AB=DE（第一边），BC=EF（第二边），∠A=∠D。∠A 是 BC 边的对角（对面那条边），不是 AB 和 BC 的「夹角」！所以这是 SSA——著名的不能判定全等的陷阱。记住：两边+「夹角」→SAS 通过 ✅；两边+「对角」→SSA 翻车 ❌！",
+        variantQuestion: "【变式】在上题中，如果把 ∠A=∠D 改成 ∠B=∠E，能判定 △ABC≌△DEF 吗？（提示：∠B 是 AB 和 BC 的夹角）",
+        variantAnswer: "能",
+        variantAccept: ["能", "可以", "是", "能判定", "能全等"]
+      },
+      {
+        motherQuestion: "【母题·实践操作】如图所示，要测量一个池塘两端 A、B 之间的距离。测量员先在地面上取一个能直接到达 A 和 B 的点 C，连接 AC 并延长到 D，使 CD=CA；连接 BC 并延长到 E，使 CE=CB；然后测量 DE 的长度。已知 DE=15米，请问 AB 是多少米？这里用到哪种全等判定方法？",
+        answer: "SAS",
+        acceptAnswers: ["SAS", "sas", "边角边"],
+        diagram: `<svg viewBox="0 0 320 200" class="w-full max-w-xs"><ellipse cx="130" cy="90" rx="50" ry="25" fill="#B3E5FC" stroke="#4FC3F7" stroke-width="1.5"/><text x="110" y="93" fill="#0288D1" font-size="11">池塘</text><circle cx="80" cy="80" r="4" fill="#E91E63"/><text x="63" y="77" fill="#E91E63" font-size="12" font-weight="bold">A</text><circle cx="180" cy="100" r="4" fill="#E91E63"/><text x="185" y="97" fill="#E91E63" font-size="12" font-weight="bold">B</text><circle cx="130" cy="170" r="4" fill="#333"/><text x="135" y="185" fill="#333" font-size="12" font-weight="bold">C</text><line x1="80" y1="80" x2="130" y2="170" stroke="#1976D2" stroke-width="1.5"/><line x1="180" y1="100" x2="130" y2="170" stroke="#1976D2" stroke-width="1.5"/><line x1="130" y1="170" x2="60" y2="30" stroke="#4CAF50" stroke-width="2"/><circle cx="60" cy="30" r="4" fill="#4CAF50"/><text x="42" y="27" fill="#4CAF50" font-size="12" font-weight="bold">D</text><line x1="130" y1="170" x2="260" y2="40" stroke="#4CAF50" stroke-width="2"/><circle cx="260" cy="40" r="4" fill="#4CAF50"/><text x="265" y="37" fill="#4CAF50" font-size="12" font-weight="bold">E</text><line x1="60" y1="30" x2="260" y2="40" stroke="#FF9800" stroke-width="2.5" stroke-dasharray="6,3"/><text x="145" y="28" fill="#FF9800" font-size="12" font-weight="bold">DE=15m</text><text x="5" y="165" fill="#555" font-size="9">CA=CD, CB=CE</text><text x="5" y="177" fill="#555" font-size="9">∠ACB=∠DCE(对顶角)</text></svg>`,
+        feynmanExplanation: "这是北师大教材里的经典「池塘测宽」问题！△ACB 和 △DCE 中：CA=CD（自己作的），CB=CE（自己作的），∠ACB=∠DCE（对顶角永远相等！）。两个三角形满足 SAS，所以全等。因此 AB=DE=15米。巧妙之处在于：你没法直接跨过池塘量 AB，但可以通过构造一个全等三角形，把 AB「搬运」到陆地上来量！",
+        variantQuestion: "【变式】如果测量员改用量角器，测得 AC=DC，∠A=∠D=90°，还需要什么条件就能判定全等并求出 AB？",
+        variantAnswer: "BC=EC",
+        variantAccept: ["BC=EC", "BC等于EC", "BC=CE", "斜边相等"]
+      },
+      {
+        motherQuestion: "【母题·条件探索】如图所示，AB=DC，要使 △ABC≌△DCB，需要添加一个角的条件。小华说可以加 ∠A=∠D，小丽说应该加 ∠ABC=∠DCB。谁的说法正确？为什么？（提示：BC 是公共边，注意角的位置！）",
+        answer: "小丽",
+        acceptAnswers: ["小丽", "小丽正确", "小丽对", "∠ABC=∠DCB"],
+        diagram: `<svg viewBox="0 0 280 150" class="w-full max-w-xs"><polygon points="50,135 100,35 200,35 250,135" fill="none" stroke="#1976D2" stroke-width="2.5"/><line x1="100" y1="35" x2="250" y2="135" stroke="#1976D2" stroke-width="1.5"/><text x="30" y="148" fill="#333" font-size="12" font-weight="bold">A</text><text x="90" y="28" fill="#333" font-size="12" font-weight="bold">B</text><text x="198" y="28" fill="#333" font-size="12" font-weight="bold">C</text><text x="258" y="148" fill="#333" font-size="12" font-weight="bold">D</text><text x="130" y="90" fill="#E91E63" font-size="10">BC是公共边</text><text x="125" y="105" fill="#E91E63" font-size="10">⚠小华:∠A=∠D(SSA!)</text><text x="125" y="117" fill="#4CAF50" font-size="10">✅小丽:∠ABC=∠DCB(SAS!)</text></svg>`,
+        feynmanExplanation: "这是一道经典的「条件辨析」题。已知 AB=DC，加上 BC=CB（公共边自动相等），已有两边。小华加 ∠A=∠D——∠A 是 BC 的对角，和已知两边组成 SSA ❌。小丽加 ∠ABC=∠DCB——这是 AB 和 BC 的夹角（也是 DC 和 CB 的夹角），组成 SAS ✓。所以小丽对！期末特别爱考这种「同一个图，加夹角通过，加对角翻车」的对比。",
+        variantQuestion: "【变式】如果已知改为 ∠BAC=∠CDB，要判定 △ABC≌△DCB 用 AAS 方法，还需要哪组边相等？（提示：AAS = 两个角 + 一个非夹边）",
+        variantAnswer: "AB=DC",
+        variantAccept: ["AB=DC", "AB等于DC", "AB=CD"]
+      }
+    ]
+  },
+  {
+    topic: "平行线：从木工到拐点模型",
+    icon: "📏",
+    questions: [
+      {
+        motherQuestion: "【母题·木工应用】如图所示，木工师傅要在两块木板边缘画两条平行线 a 和 b。他用角尺测得同位角 ∠1=55°，∠2=55°。请问：这两条线平行吗？依据是什么？（回答格式：平行，同位角相等 或 不平行）",
+        answer: "平行，同位角相等",
+        acceptAnswers: ["平行，同位角相等", "平行 同位角相等", "平行、同位角相等", "能，同位角相等", "能 同位角相等", "同位角相等"],
+        diagram: `<svg viewBox="0 0 320 170" class="w-full max-w-xs"><defs><marker id="d1" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="#4CAF50"/></marker><marker id="d2" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="#FF9800"/></marker></defs><line x1="50" y1="22" x2="270" y2="165" stroke="#FF9800" stroke-width="2.5" marker-end="url(#d2)"/><line x1="25" y1="55" x2="310" y2="55" stroke="#4CAF50" stroke-width="2.5" marker-end="url(#d1)"/><line x1="25" y1="145" x2="310" y2="145" stroke="#4CAF50" stroke-width="2.5" marker-end="url(#d1)"/><path d="M 108,55 Q 115,40 130,36" stroke="#2196F3" stroke-width="2.5" fill="rgba(33,150,243,0.15)"/><path d="M 216,145 Q 224,129 239,126" stroke="#2196F3" stroke-width="2.5" fill="rgba(33,150,243,0.15)"/><text x="95" y="32" fill="#1976D2" font-size="14" font-weight="bold">∠1=55°</text><text x="195" y="120" fill="#1976D2" font-size="14" font-weight="bold">∠2=55°</text><text x="315" y="53" fill="#388E3C" font-size="13" font-weight="bold">a</text><text x="315" y="143" fill="#388E3C" font-size="13" font-weight="bold">b</text><text x="273" y="172" fill="#F57C00" font-size="13" font-weight="bold">c</text></svg>`,
+        feynmanExplanation: "∠1 在 a 的上方、c 的左边；∠2 在 b 的上方、c 的左边——位置一模一样！这就是「同位角」。它们都是 55°，满足「同位角相等，两直线平行」。木工师傅就是靠这个原理画平行线的。三条判定铁律：①同位角相等→平行 ②内错角相等→平行 ③同旁内角相加=180°→平行。",
+        variantQuestion: "【变式·多选判断】下列说法能判定两直线平行的有哪些？①同位角相等 ②内错角相等 ③同旁内角互补 ④对顶角相等。请填出正确序号（逗号分隔，如：①②③）。",
+        variantAnswer: "①②③",
+        variantAccept: ["①②③", "1,2,3", "123", "①,②,③"]
+      },
+      {
+        motherQuestion: "【母题·拐点模型】如图所示，AB∥CD，点 E 在 AB 和 CD 之间。量得 ∠ABE=130°，∠CDE=120°。求 ∠BED 的度数。（提示：过点 E 作 AB 的平行线 EF，利用同旁内角互补→180°）",
+        answer: "110",
+        acceptAnswers: ["110", "110°", "110度"],
+        diagram: `<svg viewBox="0 0 300 170" class="w-full max-w-xs"><line x1="20" y1="40" x2="280" y2="40" stroke="#4CAF50" stroke-width="2.5"/><line x1="20" y1="140" x2="280" y2="140" stroke="#4CAF50" stroke-width="2.5"/><line x1="240" y1="40" x2="105" y2="98" stroke="#FF9800" stroke-width="2"/><line x1="260" y1="140" x2="105" y2="98" stroke="#FF9800" stroke-width="2"/><circle cx="105" cy="98" r="4" fill="#FF9800"/><line x1="105" y1="98" x2="50" y2="98" stroke="#E91E63" stroke-width="1.8" stroke-dasharray="5,3"/><text x="155" y="38" fill="#388E3C" font-size="13" font-weight="bold">A</text><text x="240" y="38" fill="#388E3C" font-size="13" font-weight="bold">B</text><text x="155" y="138" fill="#388E3C" font-size="13" font-weight="bold">C</text><text x="260" y="138" fill="#388E3C" font-size="13" font-weight="bold">D</text><text x="95" y="90" fill="#333" font-size="13" font-weight="bold">E</text><text x="35" y="95" fill="#E91E63" font-size="11" font-weight="bold">EF</text><text x="185" y="25" fill="#1976D2" font-size="11">∠ABE=130°</text><text x="185" y="155" fill="#1976D2" font-size="11">∠CDE=120°</text></svg>`,
+        feynmanExplanation: "这是经典的「猪蹄模型」（拐点在两平行线之间）！解题绝招——过拐点 E 作 EF∥AB，则 EF 也平行于 CD。①AB∥EF → ∠ABE+∠BEF=180°（同旁内角）→ ∠BEF=180°-130°=50°。②CD∥EF → ∠CDE+∠DEF=180° → ∠DEF=180°-120°=60°。③∠BED=∠BEF+∠DEF=50°+60°=110°。拐点问题铁律：过拐点作平行线，拆分角度再利用互补关系！",
+        variantQuestion: "【变式·自主探索】如果 ∠ABE=140°，∠CDE=100°，E 仍在 AB 和 CD 之间，∠BED 等于多少度？",
+        variantAnswer: "120",
+        variantAccept: ["120", "120°", "120度"]
+      },
+      {
+        motherQuestion: "【母题·三角板综合】一副直角三角板如图所示放置，已知直线 m∥n，含30°角的三角板的直角边与 m、n 相交。若量得 ∠1=45°，请利用平行线的性质，求出 ∠2 的度数。（提示：平行→同位角/内错角搬运角度，结合三角板固定角 30° 和 90°）",
+        answer: "75",
+        acceptAnswers: ["75", "75°", "75度"],
+        diagram: `<svg viewBox="0 0 300 180" class="w-full max-w-xs"><line x1="20" y1="50" x2="280" y2="50" stroke="#4CAF50" stroke-width="2.5"/><line x1="20" y1="140" x2="280" y2="140" stroke="#4CAF50" stroke-width="2.5"/><text x="285" y="48" fill="#388E3C" font-size="13" font-weight="bold">m</text><text x="285" y="138" fill="#388E3C" font-size="13" font-weight="bold">n</text><polygon points="240,50 140,140 180,140" fill="rgba(255,152,0,0.2)" stroke="#FF9800" stroke-width="2"/><rect x="175" y="135" width="10" height="10" fill="none" stroke="#FF9800" stroke-width="1.5"/><text x="225" y="65" fill="#FF9800" font-size="11" font-weight="bold">30°</text><text x="145" y="135" fill="#FF9800" font-size="11" font-weight="bold">60°</text><path d="M 210,50 Q 220,60 215,70" stroke="#E91E63" stroke-width="2" fill="rgba(233,30,99,0.15)"/><text x="220" y="65" fill="#E91E63" font-size="13" font-weight="bold">∠1=45°</text><path d="M 150,140 Q 140,128 145,118" stroke="#7C3AED" stroke-width="2" fill="rgba(124,58,237,0.15)"/><text x="115" y="118" fill="#7C3AED" font-size="13" font-weight="bold">∠2=?</text></svg>`,
+        feynmanExplanation: "期末高频题——三角板+平行线！三角板的角是固定的（30°、60°、90°或45°、45°、90°），平行线负责把角度「搬运」到目标位置。从 ∠1=45° 出发，通过「两直线平行，同位角相等」把 45° 搬到另一个位置，再结合三角板固定的 30° 角，∠2=45°+30°=75°。核心思维：平行线 = 角度搬运工！把图形拆成三线八角来认。",
+        variantQuestion: "【变式】如果 ∠1=50°，其他条件不变，∠2 等于多少度？",
+        variantAnswer: "80",
+        variantAccept: ["80", "80°", "80度"]
+      }
+    ]
+  },
+  {
+    topic: "函数启蒙：变量关系（北师大核心重头戏）",
+    icon: "📊",
+    questions: [
+      {
+        motherQuestion: "【母题·出租车计费】某市出租车计费标准：起步价8元（3公里以内），超过3公里的部分每公里收费2元。小明乘车行驶了 x（x>3）公里，支付车费 y 元。请写出 y 和 x 之间的关系式。",
+        answer: "y=2x+2",
+        acceptAnswers: ["y=2x+2", "y＝2x+2", "y=2x+2。", "2x+2"],
+        feynmanExplanation: "兄弟，别被吓到。咱们把这段车程「切两段」。前3公里是「固定消费」8元，不管你怎么跑，这8块钱交定了。超过3公里的部分，到底跑了多少？是 (x-3) 公里！这部分每公里2元，所以是 2(x-3)。把固定消费和额外消费加起来：y=8+2(x-3)，把括号拆开，就变成了 y=2x+2。抓住「切分计算」这个诀窍！",
+        variantQuestion: "【变式·换情境】老李去寄快递，首重1千克收费10元，超过1千克的部分每千克收费3元。包裹总重 x（x>1）千克，总邮费 y 元。写出 y 和 x 的关系式。",
+        variantAnswer: "y=3x+7",
+        variantAccept: ["y=3x+7", "y＝3x+7", "3x+7"]
+      },
+      {
+        motherQuestion: "【母题·逆向思维】还是刚刚那个出租车（y=2x+2）。如果小明下车时付了22元，请问他一共坐了多少公里？",
+        answer: "10",
+        acceptAnswers: ["10", "10公里", "10km"],
+        feynmanExplanation: "这回大哥和小弟互换了！我们知道了总钱数 y 是 22，要求里程 x。直接把 22 塞进刚才的公式：22 = 2x + 2。这不就是最简单的一元一次方程吗？把 2 移过去，20 = 2x，所以 x = 10。只要公式写对，谁已知就替换谁！这就是函数最厉害的地方——正着算反着算都行。",
+        variantQuestion: "【变式·逆向】如果总邮费是 25元（关系式 y=3x+7），求包裹的重量 x 是多少千克？",
+        variantAnswer: "6",
+        variantAccept: ["6", "6kg", "6 kg", "6千克", "x=6"]
+      },
+      {
+        motherQuestion: "【母题·看图读表】（北师大经典考法）水管往一个空水池里注水。用表格记录如下：\n1分钟时水深3cm\n2分钟时水深6cm\n3分钟时水深9cm\n请问：注水 t 分钟时，水深 h 是多少？（用含 t 的式子表示）",
+        answer: "h=3t",
+        acceptAnswers: ["h=3t", "h＝3t", "3t"],
+        feynmanExplanation: "北师大特别喜欢考这种找规律的题！你看时间每增加1分钟，水深就稳定增加3cm。3、6、9...这叫「正比例关系」——水深 = 速度 × 时间，速度就是每分钟3cm。所以 h = 3t。如果把数据画成图，就是一条过原点的直线！找规律三步走：①看相邻差值 ②确认是否均匀变化 ③写出关系式。",
+        variantQuestion: "【变式·图象分析】小明匀速骑车去学校，路程 s(km) 与时间 t(min) 的图象是一条过原点的斜线。从图上读出：第5分钟时 s=2km，第15分钟时 s=6km。他的速度是多少 km/min？（提示：速度 = 路程差 ÷ 时间差）",
+        variantAnswer: "0.4",
+        variantAccept: ["0.4", "0.4km/min", "2/5", "五分之二"]
+      }
+    ]
+  }
+];
+
+// ──────────────────────────────────────
+// 2. 全局状态
+// ──────────────────────────────────────
+const TOTAL_LEVELS = mathData.reduce((sum, t) => sum + t.questions.length, 0);
+let completedLevels = new Set();       // 已完成关卡: "topicIdx-questionIdx"
+let currentTopicIdx = 0;
+let currentQuestionIdx = 0;
+let isVariantMode = false;             // true = 正在做变式题
+let currentMode = 'challenge';         // 'challenge' | 'wrongbook'
+let isMuted = false;
+let batchRetryQueue = [];              // 集中重练队列
+let batchRetryIndex = 0;
+let isBatchMode = false;
+
+// ──────────────────────────────────────
+// 3. 夸赞语料库
+// ──────────────────────────────────────
+const PRAISES = [
+  "太棒了！这个考点已经被你拿下了！",
+  "真厉害！你就是数学闯关小勇士！",
+  "完全正确！你的思路越来越清晰了！",
+  "漂亮！这道题根本难不倒你！",
+  "答对了！你正在变成数学高手！",
+  "满分操作！爸爸妈妈一定会为你骄傲的！",
+  "又对一题！你已经找到了数学的节奏感！",
+  "击破！这个知识彻底变成你的武器了！",
+];
+
+// ──────────────────────────────────────
+// 4. 初始化
+// ──────────────────────────────────────
+function init() {
+  loadProgress();
+  loadWrongBook();
+  loadMuteState();
+  updateMuteButton();
+  navigateToFirstIncomplete();
+  renderLevelNav();
+  renderQuestion();
+  updateProgressBar();
+  updateWrongBadge();
+  document.getElementById('totalLevels').textContent = TOTAL_LEVELS;
+  document.getElementById('starsEarned').textContent = completedLevels.size;
+}
+
+function loadProgress() {
+  try {
+    const raw = localStorage.getItem('math_progress');
+    if (raw) completedLevels = new Set(JSON.parse(raw));
+  } catch(e) { completedLevels = new Set(); }
+}
+
+function saveProgress() {
+  try {
+    localStorage.setItem('math_progress', JSON.stringify([...completedLevels]));
+  } catch(e) {}
+}
+
+function loadMuteState() {
+  try {
+    isMuted = localStorage.getItem('math_muted') === 'true';
+  } catch(e) { isMuted = false; }
+}
+
+function saveMuteState() {
+  try {
+    localStorage.setItem('math_muted', isMuted.toString());
+  } catch(e) {}
+}
+
+function navigateToFirstIncomplete() {
+  for (let t = 0; t < mathData.length; t++) {
+    for (let q = 0; q < mathData[t].questions.length; q++) {
+      if (!completedLevels.has(`${t}-${q}`)) {
+        currentTopicIdx = t;
+        currentQuestionIdx = q;
+        return;
+      }
+    }
+  }
+  // 全部完成
+  currentTopicIdx = mathData.length - 1;
+  currentQuestionIdx = mathData[currentTopicIdx].questions.length - 1;
+}
+
+function getCurrentQuestionData() {
+  const topic = mathData[currentTopicIdx];
+  const q = topic.questions[currentQuestionIdx];
+  return { topic, q };
+}
+
+// ──────────────────────────────────────
+// 5. 渲染
+// ──────────────────────────────────────
+function getGlobalIndex(tIdx, qIdx) {
+  let count = 0;
+  for (let t = 0; t < tIdx; t++) count += mathData[t].questions.length;
+  return count + qIdx + 1;
+}
+
+function renderLevelNav() {
+  const nav = document.getElementById('levelNav');
+  let html = '';
+  let globalIdx = 0;
+  for (let t = 0; t < mathData.length; t++) {
+    const topic = mathData[t];
+    for (let q = 0; q < topic.questions.length; q++) {
+      globalIdx++;
+      const key = `${t}-${q}`;
+      const done = completedLevels.has(key);
+      const isCurrent = t === currentTopicIdx && q === currentQuestionIdx && currentMode === 'challenge';
+      const locked = !done && !isCurrent && !canAccess(t, q);
+
+      let bgClass, icon, border;
+      if (done) {
+        bgClass = 'bg-green-100 border-green-300';
+        icon = '✅';
+        border = 'border-green-300';
+      } else if (isCurrent) {
+        bgClass = 'bg-orange-50 border-orange-400 level-current';
+        icon = '⚔️';
+        border = 'border-orange-400';
+      } else if (locked) {
+        bgClass = 'bg-gray-100 border-gray-200 opacity-50';
+        icon = '🔒';
+        border = 'border-gray-200';
+      } else {
+        bgClass = 'bg-white border-gray-200 hover:border-orange-300';
+        icon = '⬜';
+        border = 'border-gray-200';
+      }
+
+      html += `
+        <button onclick="goToLevel(${t},${q})" ${locked ? 'disabled' : ''}
+          class="flex items-center gap-2 px-3 py-2 rounded-xl border-2 ${bgClass} ${border} text-sm font-medium transition-all text-left w-full ${!locked ? 'cursor-pointer hover:shadow' : 'cursor-not-allowed'}">
+          <span class="text-xs">${icon}</span>
+          <span class="truncate text-xs flex-1">${globalIdx}. ${topic.questions[q].motherQuestion.slice(0, 16)}...</span>
+        </button>`;
+    }
+  }
+  nav.innerHTML = html;
+  document.getElementById('starsEarned').textContent = completedLevels.size;
+}
+
+function canAccess(t, q) {
+  if (t === 0 && q === 0) return true;
+  // 同一 topic 内按顺序解锁
+  if (q > 0 && completedLevels.has(`${t}-${q-1}`)) return true;
+  // 上一个 topic 的最后一关完成后解锁新 topic 第一关
+  if (q === 0 && t > 0) {
+    const prevTopic = mathData[t-1];
+    const lastQ = prevTopic.questions.length - 1;
+    return completedLevels.has(`${t-1}-${lastQ}`);
+  }
+  return false;
+}
+
+function renderQuestion() {
+  const { topic, q } = getCurrentQuestionData();
+  const globalIdx = getGlobalIndex(currentTopicIdx, currentQuestionIdx);
+
+  document.getElementById('currentIcon').textContent = topic.icon;
+  document.getElementById('currentGlobalIndex').textContent = globalIdx;
+  document.getElementById('currentTopic').textContent = topic.topic;
+
+  const questionText = isVariantMode ? q.variantQuestion : q.motherQuestion;
+  document.getElementById('questionText').textContent = questionText;
+
+  // 配图：只要有 diagram 就显示（母题和变式题共用同一几何图形）
+  const diagramDiv = document.getElementById('questionDiagram');
+  if (q.diagram) {
+    diagramDiv.innerHTML = q.diagram;
+    diagramDiv.classList.remove('hidden');
+  } else {
+    diagramDiv.innerHTML = '';
+    diagramDiv.classList.add('hidden');
+  }
+
+  // 隐藏状态元素
+  document.getElementById('successOverlay').classList.add('hidden');
+  document.getElementById('explanationCard').classList.add('hidden');
+  document.getElementById('inputArea').classList.remove('hidden');
+  document.getElementById('btnSubmit').classList.remove('hidden');
+  document.getElementById('answerInput').value = '';
+  document.getElementById('answerInput').focus();
+  document.getElementById('statusText').textContent = '';
+  document.getElementById('questionHint').classList.add('hidden');
+
+  if (isVariantMode) {
+    document.getElementById('questionHint').textContent = '🔄 这是变式题，换个角度再试一次！';
+    document.getElementById('questionHint').classList.remove('hidden');
+  }
+
+  if (isBatchMode) {
+    document.getElementById('statusText').textContent = `🔁 集中重练中 — 第 ${batchRetryIndex + 1} / ${batchRetryQueue.length} 题`;
+  }
+}
+
+function isNegationOf(input, answer) {
+  // 防止：输入"不能"匹配答案"能"、"不对"匹配"对"、"不一定"匹配"一定"
+  const negPrefixes = ['不', '非', '无', '没'];
+  for (const p of negPrefixes) {
+    if (input.startsWith(p) && input.slice(p.length) === answer) return true;
+    if (answer.startsWith(p) && answer.slice(p.length) === input) return true;
+  }
+  return false;
+}
+
+function updateProgressBar() {
+  const pct = completedLevels.size / TOTAL_LEVELS * 100;
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('starsEarned').textContent = completedLevels.size;
+}
+
+// ──────────────────────────────────────
+// 6. 导航
+// ──────────────────────────────────────
+function goToLevel(t, q) {
+  if (isBatchMode) return; // 集中重练中不允许自由跳转
+  isVariantMode = false;
+  currentTopicIdx = t;
+  currentQuestionIdx = q;
+  currentMode = 'challenge';
+  switchModeUI('challenge');
+  renderLevelNav();
+  renderQuestion();
+  updateProgressBar();
+}
+
+function advanceToNext() {
+  const key = `${currentTopicIdx}-${currentQuestionIdx}`;
+  completedLevels.add(key);
+  saveProgress();
+  updateProgressBar();
+
+  // 检查是否全部通关
+  if (completedLevels.size >= TOTAL_LEVELS) {
+    renderLevelNav();
+    showFinalVictory();
+    return;
+  }
+
+  // 找下一关
+  const next = findNextLevel(currentTopicIdx, currentQuestionIdx);
+  if (next) {
+    currentTopicIdx = next.t;
+    currentQuestionIdx = next.q;
+  }
+  isVariantMode = false;
+  renderLevelNav();
+  renderQuestion();
+  updateProgressBar();
+
+  // 滚动当前关卡到可见位置
+  setTimeout(() => {
+    const currentBtn = document.querySelector('.level-current');
+    if (currentBtn) currentBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, 100);
+}
+
+function findNextLevel(t, q) {
+  // 同一 topic 内下一题
+  if (q + 1 < mathData[t].questions.length) return { t, q: q + 1 };
+  // 下一个 topic 第一题
+  if (t + 1 < mathData.length) return { t: t + 1, q: 0 };
+  return null;
+}
+
+// ──────────────────────────────────────
+// 7. 答案检查
+// ──────────────────────────────────────
+function normalizeAnswer(str) {
+  return str.trim()
+    .toLowerCase()
+    .replace(/\s+/g, '')
+    .replace(/（/g, '(')
+    .replace(/）/g, ')')
+    .replace(/＝/g, '=')
+    .replace(/，/g, ',')
+    .replace(/。/g, '');
+}
+
+function checkAnswer() {
+  if (document.getElementById('successOverlay').classList.contains('hidden') === false) return;
+
+  const { q } = getCurrentQuestionData();
+  const userInput = document.getElementById('answerInput').value;
+  if (!userInput.trim()) {
+    document.getElementById('answerInput').focus();
+    return;
+  }
+
+  const normalized = normalizeAnswer(userInput);
+  let correct = false;
+
+  if (isVariantMode) {
+    const acceptList = q.variantAccept || [q.variantAnswer];
+    correct = acceptList.some(a => normalizeAnswer(a) === normalized);
+    // 宽松匹配：仅在正确答案≥4字符且用户输入非否定时启用
+    if (!correct) {
+      const key = normalizeAnswer(q.variantAnswer);
+      if (key.length >= 4 && !isNegationOf(normalized, key)) {
+        correct = normalized.includes(key) || key.includes(normalized);
+      }
+    }
+  } else {
+    const acceptList = q.acceptAnswers || [q.answer];
+    correct = acceptList.some(a => normalizeAnswer(a) === normalized);
+    if (!correct) {
+      const key = normalizeAnswer(q.answer);
+      if (key.length >= 4 && !isNegationOf(normalized, key)) {
+        correct = normalized.includes(key) || key.includes(normalized);
+      }
+    }
+  }
+
+  if (correct) {
+    onCorrectAnswer();
+  } else {
+    onWrongAnswer();
+  }
+}
+
+function onCorrectAnswer() {
+  // 成功特效
+  document.getElementById('successOverlay').classList.remove('hidden');
+  document.getElementById('inputArea').classList.add('hidden');
+  document.getElementById('btnSubmit').classList.add('hidden');
+  document.getElementById('explanationCard').classList.add('hidden');
+
+  const praise = PRAISES[Math.floor(Math.random() * PRAISES.length)];
+  document.getElementById('successMessage').textContent = praise;
+  document.getElementById('successContent').classList.remove('flash-success');
+  void document.getElementById('successContent').offsetWidth;
+  document.getElementById('successContent').classList.add('flash-success');
+
+  // 撒花 + 音效
+  spawnConfetti();
+  if (!isMuted) {
+    playVictoryFanfare();
+    setTimeout(() => speakPraise(praise), 200);
+  }
+
+  // 如果来自错题库重练，标记为已攻克
+  if (isBatchMode || isVariantMode) {
+    markWrongBookMastered(currentTopicIdx, currentQuestionIdx, isVariantMode ? 'variant' : 'mother');
+  }
+
+  // 1.8s 后进入下一关
+  setTimeout(() => {
+    document.getElementById('successOverlay').classList.add('hidden');
+    document.getElementById('inputArea').classList.remove('hidden');
+    document.getElementById('btnSubmit').classList.remove('hidden');
+
+    if (isBatchMode) {
+      advanceBatchRetry();
+    } else {
+      advanceToNext();
+    }
+  }, 1800);
+}
+
+function onWrongAnswer() {
+  const { q } = getCurrentQuestionData();
+
+  // 音效：剪映式噔噔错误音 + 语音鼓励
+  if (!isMuted) {
+    playWrongBuzzer();
+    setTimeout(() => speakWrongEncourage(), 350);
+  }
+
+  // 收录错题库
+  addToWrongBook(currentTopicIdx, currentQuestionIdx, isVariantMode ? 'variant' : 'mother');
+
+  // 显示解析
+  document.getElementById('explanationText').textContent = q.feynmanExplanation;
+  document.getElementById('explanationCard').classList.remove('hidden');
+  document.getElementById('explanationCard').classList.add('slide-up');
+  document.getElementById('statusText').textContent = '';
+
+  // 如果是变式题也错了
+  if (isVariantMode) {
+    document.getElementById('statusText').textContent = '💪 别灰心！这个知识点已经收入错题库，考前去错题库集中攻克它！';
+    document.getElementById('btnRetry').textContent = '🔄 再试一次变式题';
+  } else {
+    document.getElementById('btnRetry').textContent = '🔄 再战一次（换道变式题）';
+  }
+
+  updateWrongBadge();
+  document.getElementById('answerInput').focus();
+}
+
+function retryWithVariant() {
+  isVariantMode = true;
+  document.getElementById('explanationCard').classList.add('hidden');
+  document.getElementById('inputArea').classList.remove('hidden');
+  document.getElementById('btnSubmit').classList.remove('hidden');
+  document.getElementById('answerInput').value = '';
+  document.getElementById('answerInput').focus();
+  document.getElementById('statusText').textContent = '';
+  renderQuestion();
+}
+
+// ──────────────────────────────────────
+// 8. 错题库引擎
+// ──────────────────────────────────────
+let wrongBook = [];
+
+function loadWrongBook() {
+  try {
+    const raw = localStorage.getItem('math_wrong_book');
+    if (raw) wrongBook = JSON.parse(raw);
+  } catch(e) { wrongBook = []; }
+}
+
+function saveWrongBook() {
+  try {
+    // 上限 100 条
+    if (wrongBook.length > 100) wrongBook = wrongBook.slice(-100);
+    localStorage.setItem('math_wrong_book', JSON.stringify(wrongBook));
+  } catch(e) {}
+}
+
+function addToWrongBook(tIdx, qIdx, type) {
+  const topic = mathData[tIdx];
+  const q = topic.questions[qIdx];
+  const questionText = type === 'variant' ? q.variantQuestion : q.motherQuestion;
+  const answerText = type === 'variant' ? q.variantAnswer : q.answer;
+  const id = `${tIdx}-${qIdx}-${type}`;
+
+  // 去重
+  if (wrongBook.some(w => w.id === id)) return;
+
+  wrongBook.push({
+    id,
+    topic: topic.topic,
+    icon: topic.icon,
+    topicIdx: tIdx,
+    questionIdx: qIdx,
+    type,
+    question: questionText,
+    answer: answerText,
+    feynmanExplanation: q.feynmanExplanation,
+    savedAt: Date.now(),
+    status: 'pending'
+  });
+  saveWrongBook();
+  updateWrongBadge();
+}
+
+function markWrongBookMastered(tIdx, qIdx, type) {
+  const id = `${tIdx}-${qIdx}-${type}`;
+  const entry = wrongBook.find(w => w.id === id);
+  if (entry) {
+    entry.status = 'mastered';
+    saveWrongBook();
+    updateWrongBadge();
+  }
+  // 同时标记同题的另一个 type
+  const otherType = type === 'mother' ? 'variant' : 'mother';
+  const otherId = `${tIdx}-${qIdx}-${otherType}`;
+  const otherEntry = wrongBook.find(w => w.id === otherId);
+  if (otherEntry && otherEntry.status === 'pending') {
+    otherEntry.status = 'mastered';
+    saveWrongBook();
+    updateWrongBadge();
+  }
+}
+
+function updateWrongBadge() {
+  const pending = wrongBook.filter(w => w.status === 'pending').length;
+  const badge = document.getElementById('wrongCountBadge');
+  if (pending > 0) {
+    badge.textContent = pending;
+    badge.classList.remove('hidden');
+  } else {
+    badge.classList.add('hidden');
+  }
+}
+
+function renderWrongBook() {
+  const pending = wrongBook.filter(w => w.status === 'pending');
+  const mastered = wrongBook.filter(w => w.status === 'mastered');
+
+  document.getElementById('wbPending').textContent = pending.length;
+  document.getElementById('wbMastered').textContent = mastered.length;
+
+  // 集中重练按钮
+  const batchArea = document.getElementById('wbBatchArea');
+  if (pending.length > 0) {
+    batchArea.classList.remove('hidden');
+    document.getElementById('wbBatchCount').textContent = pending.length;
+  } else {
+    batchArea.classList.add('hidden');
+  }
+
+  // 错题列表
+  const list = document.getElementById('wbList');
+  const empty = document.getElementById('wbEmpty');
+
+  if (wrongBook.length === 0) {
+    list.innerHTML = '';
+    empty.classList.remove('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+
+  // 按考点分组
+  const grouped = {};
+  wrongBook.forEach(w => {
+    if (!grouped[w.topic]) grouped[w.topic] = { icon: w.icon, items: [] };
+    grouped[w.topic].items.push(w);
+  });
+
+  let html = '';
+  for (const [topic, group] of Object.entries(grouped)) {
+    html += `<div class="mb-3"><div class="flex items-center gap-2 text-sm font-bold text-gray-600 mb-2">
+      <span>${group.icon}</span> ${topic} <span class="text-xs text-gray-400">(${group.items.length}题)</span>
+    </div>`;
+
+    group.items.forEach(w => {
+      const mastered = w.status === 'mastered';
+      const cardBg = mastered ? 'bg-green-50 border-green-200' : 'bg-amber-50 border-amber-200';
+      html += `
+        <div class="${cardBg} border rounded-xl p-4 mb-2 transition-all">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex-1">
+              <p class="text-sm text-gray-700 mb-1">${w.question}</p>
+              <p class="text-xs text-gray-400">正确答案：<span class="font-mono font-bold text-green-600">${w.answer}</span></p>
+            </div>
+            <div class="flex flex-col items-end gap-1">
+              ${mastered
+                ? '<span class="text-xs bg-green-500 text-white px-2 py-0.5 rounded-full">✅ 已攻克</span>'
+                : `<button onclick="retryFromWrongBook('${w.id}')" class="text-xs bg-orange-400 text-white px-3 py-1 rounded-full font-bold hover:bg-orange-500 transition-all whitespace-nowrap">再来一次</button>`
+              }
+            </div>
+          </div>
+          <details class="mt-2">
+            <summary class="text-xs text-blue-500 cursor-pointer hover:text-blue-600">💡 查看通关秘籍</summary>
+            <p class="text-xs text-gray-600 mt-1 bg-white/50 rounded-lg p-2">${w.feynmanExplanation}</p>
+          </details>
+        </div>`;
+    });
+    html += `</div>`;
+  }
+  list.innerHTML = html;
+}
+
+function retryFromWrongBook(wrongId) {
+  const w = wrongBook.find(x => x.id === wrongId);
+  if (!w) return;
+
+  isBatchMode = false;
+  isVariantMode = (w.type === 'variant');
+  currentTopicIdx = w.topicIdx;
+  currentQuestionIdx = w.questionIdx;
+  switchModeUI('challenge');
+  currentMode = 'challenge';
+  renderLevelNav();
+  renderQuestion();
+  updateProgressBar();
+
+  // 滚动到顶部
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function startBatchRetry() {
+  const pending = wrongBook.filter(w => w.status === 'pending');
+  if (pending.length === 0) return;
+
+  batchRetryQueue = pending;
+  batchRetryIndex = 0;
+  isBatchMode = true;
+  switchModeUI('challenge');
+  currentMode = 'challenge';
+
+  const first = batchRetryQueue[0];
+  currentTopicIdx = first.topicIdx;
+  currentQuestionIdx = first.questionIdx;
+  isVariantMode = (first.type === 'variant');
+
+  renderLevelNav();
+  renderQuestion();
+  updateProgressBar();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function advanceBatchRetry() {
+  batchRetryIndex++;
+  if (batchRetryIndex >= batchRetryQueue.length) {
+    // 集中重练完成
+    isBatchMode = false;
+    batchRetryQueue = [];
+    renderWrongBook();
+    updateWrongBadge();
+    switchModeUI('wrongbook');
+    currentMode = 'wrongbook';
+    renderLevelNav();
+    updateProgressBar();
+
+    // 显示完成提示
+    const pendingLeft = wrongBook.filter(w => w.status === 'pending').length;
+    if (pendingLeft === 0) {
+      setTimeout(() => {
+        document.getElementById('wbEmpty').classList.remove('hidden');
+        document.getElementById('wbList').innerHTML = '';
+        document.getElementById('wbBatchArea').classList.add('hidden');
+        renderWrongBook();
+      }, 300);
+    }
+    return;
+  }
+
+  const next = batchRetryQueue[batchRetryIndex];
+  currentTopicIdx = next.topicIdx;
+  currentQuestionIdx = next.questionIdx;
+  isVariantMode = (next.type === 'variant');
+  renderLevelNav();
+  renderQuestion();
+  updateProgressBar();
+}
+
+// ──────────────────────────────────────
+// 9. 模式切换
+// ──────────────────────────────────────
+function switchMode(mode) {
+  if (isBatchMode) return; // 集中重练中不允许切换
+  currentMode = mode;
+  switchModeUI(mode);
+  if (mode === 'wrongbook') {
+    renderWrongBook();
+    updateWrongBadge();
+  } else {
+    renderLevelNav();
+    renderQuestion();
+    updateProgressBar();
+  }
+}
+
+function switchModeUI(mode) {
+  const btnC = document.getElementById('btnChallenge');
+  const btnW = document.getElementById('btnWrongBook');
+  const challengeDiv = document.getElementById('challengeMode');
+  const wrongbookDiv = document.getElementById('wrongbookMode');
+
+  if (mode === 'challenge') {
+    btnC.className = 'px-3 py-1.5 rounded-lg text-sm font-bold transition-all bg-white text-orange-600 shadow';
+    btnW.className = 'px-3 py-1.5 rounded-lg text-sm font-bold transition-all text-gray-500 hover:text-gray-700';
+    challengeDiv.classList.remove('hidden');
+    wrongbookDiv.classList.add('hidden');
+  } else {
+    btnW.className = 'px-3 py-1.5 rounded-lg text-sm font-bold transition-all bg-white text-orange-600 shadow';
+    btnC.className = 'px-3 py-1.5 rounded-lg text-sm font-bold transition-all text-gray-500 hover:text-gray-700';
+    challengeDiv.classList.add('hidden');
+    wrongbookDiv.classList.remove('hidden');
+  }
+}
+
+// ──────────────────────────────────────
+// 10. Confetti 撒花动画
+// ──────────────────────────────────────
+function spawnConfetti() {
+  const container = document.getElementById('confettiContainer');
+  const colors = ['#FF6B6B','#FFD93D','#6BCB77','#4D96FF','#FF922B','#845EF7','#FF6EB4','#20C997'];
+  const emojis = ['🌟','⭐','✨','🎉','🎊','💪','🔥','💎','🏆','👑'];
+
+  const centerX = window.innerWidth / 2;
+  const centerY = window.innerHeight / 2;
+
+  for (let i = 0; i < 60; i++) {
+    const piece = document.createElement('div');
+    piece.className = 'confetti-piece';
+    piece.style.left = centerX + 'px';
+    piece.style.top = centerY + 'px';
+
+    const angle = Math.random() * Math.PI * 2;
+    const distance = 100 + Math.random() * 300;
+    piece.style.setProperty('--dx', Math.cos(angle) * distance + 'px');
+    piece.style.setProperty('--dy', Math.sin(angle) * distance + 'px');
+
+    if (Math.random() < 0.3) {
+      // Emoji 颗粒
+      piece.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+      piece.style.width = 'auto';
+      piece.style.height = 'auto';
+      piece.style.fontSize = '20px';
+      piece.style.background = 'none';
+    } else {
+      piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+    }
+
+    piece.style.animationDelay = Math.random() * 0.3 + 's';
+    piece.style.animationDuration = (1.2 + Math.random() * 1.0) + 's';
+    container.appendChild(piece);
+
+    setTimeout(() => piece.remove(), 2000);
+  }
+}
+
+// ──────────────────────────────────────
+// 11. 音效引擎
+// ──────────────────────────────────────
+function playWrongBuzzer() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    // 剪映式错误音效：两声低沉"噔噔"，降调，短促有力
+    const tones = [
+      { freq: 180, start: 0, len: 0.18 },
+      { freq: 130, start: 0.2, len: 0.25 },
+    ];
+    tones.forEach(t => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.type = 'square'; // 方波 = 嗡嗡的警告感
+      osc.frequency.value = t.freq;
+      const s = ctx.currentTime + t.start;
+      gain.gain.setValueAtTime(0.18, s);
+      gain.gain.exponentialRampToValueAtTime(0.01, s + t.len);
+      osc.start(s);
+      osc.stop(s + t.len + 0.03);
+    });
+  } catch(e) {}
+}
+
+const WRONG_ENCOURAGES = [
+  "差一点就对了！来看看通关秘籍吧。",
+  "没关系，这个知识点马上就能掌握！",
+  "就差一点点！让费曼老师帮你一把。",
+  "别急，看了秘籍你就能拿下它！",
+  "这个坑踩得好！踩过了就不会再错了。",
+  "思路很近！看完解析再试一次。",
+];
+
+function speakWrongEncourage() {
+  try {
+    if (!window.speechSynthesis) return;
+    speechSynthesis.cancel();
+    const text = WRONG_ENCOURAGES[Math.floor(Math.random() * WRONG_ENCOURAGES.length)];
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'zh-CN';
+    utterance.rate = 0.9;
+    utterance.pitch = 0.95; // 稍低，安慰语调
+    utterance.volume = 0.85;
+    const setVoice = () => {
+      const voices = speechSynthesis.getVoices();
+      const zhVoice = voices.find(v => v.lang.startsWith('zh-CN') && v.name.includes('Xiao'))
+        || voices.find(v => v.lang.startsWith('zh-CN'))
+        || voices.find(v => v.lang.startsWith('zh'));
+      if (zhVoice) utterance.voice = zhVoice;
+      speechSynthesis.speak(utterance);
+    };
+    const voices = speechSynthesis.getVoices();
+    if (voices.length > 0) {
+      setVoice();
+    } else {
+      speechSynthesis.onvoiceschanged = () => { setVoice(); };
+    }
+  } catch(e) {}
+}
+
+function playVictoryFanfare() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+    const durations = [0.2, 0.2, 0.2, 0.4];
+
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.type = 'triangle';
+      osc.frequency.value = freq;
+      const startTime = ctx.currentTime + i * 0.18;
+      gain.gain.setValueAtTime(0.25, startTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, startTime + durations[i]);
+      osc.start(startTime);
+      osc.stop(startTime + durations[i] + 0.05);
+    });
+  } catch(e) {}
+}
+
+function speakPraise(text) {
+  try {
+    if (!window.speechSynthesis) return;
+    // 取消之前的语音
+    speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'zh-CN';
+    utterance.rate = 0.85;
+    utterance.pitch = 1.15;
+    utterance.volume = 0.9;
+
+    // 等待语音列表加载后选择中文女声
+    const setVoice = () => {
+      const voices = speechSynthesis.getVoices();
+      const zhVoice = voices.find(v => v.lang.startsWith('zh-CN') && v.name.includes('Xiao'))
+        || voices.find(v => v.lang.startsWith('zh-CN'))
+        || voices.find(v => v.lang.startsWith('zh'));
+      if (zhVoice) utterance.voice = zhVoice;
+      speechSynthesis.speak(utterance);
+    };
+
+    const voices = speechSynthesis.getVoices();
+    if (voices.length > 0) {
+      setVoice();
+    } else {
+      speechSynthesis.onvoiceschanged = () => {
+        setVoice();
+      };
+    }
+  } catch(e) {}
+}
+
+function toggleMute() {
+  isMuted = !isMuted;
+  saveMuteState();
+  updateMuteButton();
+
+  // 如果取消静音，播放一个轻声测试
+  if (!isMuted) {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.type = 'sine';
+      osc.frequency.value = 880;
+      gain.gain.setValueAtTime(0.1, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.15);
+      osc.start(ctx.currentTime);
+      osc.stop(ctx.currentTime + 0.15);
+    } catch(e) {}
+  }
+}
+
+function updateMuteButton() {
+  document.getElementById('btnMute').textContent = isMuted ? '🔇' : '🔊';
+  document.getElementById('btnMute').title = isMuted ? '开启音效' : '关闭音效';
+}
+
+// ──────────────────────────────────────
+// 12. 通关 & 重置
+// ──────────────────────────────────────
+function showFinalVictory() {
+  document.getElementById('finalTotal').textContent = TOTAL_LEVELS;
+  document.getElementById('finalVictory').classList.remove('hidden');
+
+  // 大撒花
+  spawnFinalConfetti();
+  if (!isMuted) {
+    playVictoryFanfare();
+    setTimeout(() => playVictoryFanfare(), 800);
+    setTimeout(() => speakPraise('恭喜你全部通关了！你是真正的数学大师！'), 400);
+  }
+}
+
+function spawnFinalConfetti() {
+  const container = document.getElementById('confettiContainer');
+  const colors = ['#FF6B6B','#FFD93D','#6BCB77','#4D96FF','#FF922B','#845EF7','#FF6EB4','#20C997'];
+  for (let i = 0; i < 100; i++) {
+    const piece = document.createElement('div');
+    piece.className = 'final-confetti-piece';
+    piece.style.left = Math.random() * 100 + '%';
+    piece.style.top = -(Math.random() * 40) + 'px';
+    piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+    piece.style.animationDelay = Math.random() * 0.8 + 's';
+    piece.style.animationDuration = (2.5 + Math.random() * 2) + 's';
+    container.appendChild(piece);
+    setTimeout(() => piece.remove(), 4000);
+  }
+}
+
+function closeVictory() {
+  document.getElementById('finalVictory').classList.add('hidden');
+  switchMode('wrongbook');
+}
+
+function resetProgress() {
+  if (confirm('确定要重置所有进度吗？错题库不会被清除。')) {
+    completedLevels = new Set();
+    saveProgress();
+    currentTopicIdx = 0;
+    currentQuestionIdx = 0;
+    isVariantMode = false;
+    isBatchMode = false;
+    batchRetryQueue = [];
+    currentMode = 'challenge';
+    switchModeUI('challenge');
+    renderLevelNav();
+    renderQuestion();
+    updateProgressBar();
+    document.getElementById('finalVictory').classList.add('hidden');
+  }
+}
+
+// ──────────────────────────────────────
+// 13. 启动
+// ──────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  init();
+  // 预加载语音
+  if (window.speechSynthesis) {
+    speechSynthesis.getVoices();
+    speechSynthesis.onvoiceschanged = () => { speechSynthesis.getVoices(); };
+  }
+});
+
+// 响应窗口大小变化（confetti中心点以窗口中心为基准）
+window.addEventListener('resize', () => {});
+
+// 支持 Ctrl+K 快捷键切换静音
+window.addEventListener('keydown', (e) => {
+  if (e.ctrlKey && e.key === 'k') {
+    e.preventDefault();
+    toggleMute();
+  }
+});
+</script>
+
+</body>
+</html>
